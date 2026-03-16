@@ -1,0 +1,34 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+server/dist/
+frontend/dist/
+
+# Environment
+server/.env
+.env
+.env.*
+!.env.example
+
+# Matomo installation (managed separately)
+matomo/
+
+# Logs
+logs/
+*.log
+
+# IDE
+.cursor/
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# pm2
+.pm2/
+
+# Cache
+*.tsbuildinfo
