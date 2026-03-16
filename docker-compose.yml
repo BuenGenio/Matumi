@@ -1,0 +1,69 @@
+services:
+  db:
+    image: mariadb:11
+    restart: unless-stopped
+    volumes:
+      - db_data:/var/lib/mysql
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MARIADB_DATABASE: ${DB_NAME}
+      MARIADB_USER: ${DB_USER}
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  matomo:
+    image: matomo:5-apache
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - matomo_data:/var/www/html
+    environment:
+      MATOMO_DATABASE_HOST: db
+      MATOMO_DATABASE_ADAPTER: mysql
+      MATOMO_DATABASE_TABLES_PREFIX: matomo_
+      MATOMO_DATABASE_USERNAME: ${DB_USER}
+      MATOMO_DATABASE_PASSWORD: ${DB_PASSWORD}
+      MATOMO_DATABASE_DBNAME: ${DB_NAME}
+    ports:
+      - "${MATOMO_PORT:-8882}:80"
+    networks:
+      - default
+      - npm
+
+  api:
+    build: ./server
+    restart: unless-stopped
+    depends_on:
+      - matomo
+    environment:
+      MATOMO_URL: http://matomo
+      PORT: "3001"
+      JWT_SECRET: ${JWT_SECRET}
+      FRONTEND_URL: ${FRONTEND_URL}
+      MATOMO_BOOTSTRAP_TOKEN: ${MATOMO_BOOTSTRAP_TOKEN}
+
+  web:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "${WEB_PORT:-8881}:80"
+    networks:
+      - default
+      - npm
+
+networks:
+  npm:
+    external: true
+    name: rootsatlas_rootsatlas-net
+
+volumes:
+  db_data:
+  matomo_data:

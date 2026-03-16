@@ -8,7 +8,8 @@ frontend/dist/
 # Environment
 server/.env
 .env
-.env.*
+.env.production
+.env.local
 !.env.example
 
 # Matomo installation (managed separately)
