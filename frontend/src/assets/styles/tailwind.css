@@ -1,0 +1,118 @@
+@import "tailwindcss";
+
+@theme {
+  --color-glass: rgba(255, 255, 255, 0.7);
+  --color-glass-border: rgba(148, 163, 184, 0.18);
+  --color-glass-hover: rgba(148, 163, 184, 0.12);
+  --color-surface: rgba(255, 255, 255, 0.82);
+  --color-surface-raised: rgba(255, 255, 255, 0.94);
+  --color-surface-soft: rgba(148, 163, 184, 0.08);
+  --color-surface-strong: rgba(148, 163, 184, 0.14);
+  --color-overlay: rgba(15, 23, 42, 0.18);
+  --color-accent: #2563eb;
+  --color-accent-light: #3b82f6;
+  --color-accent-dim: rgba(37, 99, 235, 0.12);
+  --color-success: #16a34a;
+  --color-warning: #d97706;
+  --color-danger: #dc2626;
+  --color-text-primary: #0f172a;
+  --color-text-secondary: rgba(15, 23, 42, 0.75);
+  --color-text-muted: rgba(51, 65, 85, 0.58);
+  --color-border-subtle: rgba(148, 163, 184, 0.18);
+  --color-border-strong: rgba(148, 163, 184, 0.28);
+  --color-page-start: #f8fafc;
+  --color-page-mid: #f6f8fc;
+  --color-page-end: #eef4ff;
+  --color-chart-grid: rgba(148, 163, 184, 0.15);
+  --color-chart-axis: rgba(100, 116, 139, 0.7);
+  --color-chart-tooltip-bg: rgba(255, 255, 255, 0.96);
+  --color-chart-tooltip-border: rgba(148, 163, 184, 0.24);
+}
+
+@layer base {
+  :root,
+  .theme-light {
+    color-scheme: light;
+  }
+
+  .theme-dark {
+    color-scheme: dark;
+    --color-glass: rgba(15, 23, 42, 0.62);
+    --color-glass-border: rgba(255, 255, 255, 0.08);
+    --color-glass-hover: rgba(255, 255, 255, 0.06);
+    --color-surface: rgba(15, 23, 42, 0.72);
+    --color-surface-raised: rgba(17, 24, 39, 0.88);
+    --color-surface-soft: rgba(255, 255, 255, 0.05);
+    --color-surface-strong: rgba(255, 255, 255, 0.09);
+    --color-overlay: rgba(2, 6, 23, 0.54);
+    --color-accent: #60a5fa;
+    --color-accent-light: #93c5fd;
+    --color-accent-dim: rgba(96, 165, 250, 0.18);
+    --color-success: #4ade80;
+    --color-warning: #fbbf24;
+    --color-danger: #f87171;
+    --color-text-primary: rgba(255, 255, 255, 0.96);
+    --color-text-secondary: rgba(255, 255, 255, 0.72);
+    --color-text-muted: rgba(255, 255, 255, 0.45);
+    --color-border-subtle: rgba(255, 255, 255, 0.08);
+    --color-border-strong: rgba(255, 255, 255, 0.14);
+    --color-page-start: #020617;
+    --color-page-mid: #111827;
+    --color-page-end: #0f172a;
+    --color-chart-grid: rgba(255, 255, 255, 0.06);
+    --color-chart-axis: rgba(255, 255, 255, 0.45);
+    --color-chart-tooltip-bg: rgba(15, 23, 42, 0.96);
+    --color-chart-tooltip-border: rgba(255, 255, 255, 0.1);
+  }
+
+  html,
+  body,
+  #app {
+    min-height: 100%;
+  }
+
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: linear-gradient(
+      135deg,
+      var(--color-page-start) 0%,
+      var(--color-page-mid) 50%,
+      var(--color-page-end) 100%
+    );
+    color: var(--color-text-primary);
+    min-height: 100vh;
+    transition:
+      background 200ms ease,
+      color 200ms ease;
+  }
+}
+
+@utility glass {
+  background: var(--color-glass);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--color-glass-border);
+}
+
+@utility glass-heavy {
+  background: var(--color-surface);
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+  border: 1px solid var(--color-glass-border);
+  box-shadow: 0 18px 50px rgba(15, 23, 42, 0.08);
+}
+
+@utility glass-card {
+  background: var(--color-surface-raised);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--color-glass-border);
+  border-radius: 1rem;
+  box-shadow: 0 18px 50px rgba(15, 23, 42, 0.08);
+}
+
+@utility glow-accent {
+  box-shadow:
+    0 0 0 1px var(--color-accent-dim),
+    0 12px 32px rgba(37, 99, 235, 0.12);
+}
