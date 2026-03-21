@@ -1,4 +1,5 @@
 import { api } from './client';
+import type { AxiosRequestConfig } from 'axios';
 import type {
   AnalyticsSummary,
   TimeSeriesPoint,
@@ -20,67 +21,72 @@ function buildQuery(period: string, date: string, segment?: string) {
   return params;
 }
 
+function merge(base: AxiosRequestConfig, extra?: AxiosRequestConfig): AxiosRequestConfig {
+  if (!extra) return base;
+  return { ...base, headers: { ...base.headers, ...extra.headers } };
+}
+
 export const analyticsApi = {
-  async getSummary(siteId: number, period: string, date: string, segment?: string): Promise<AnalyticsSummary> {
+  async getSummary(siteId: number, period: string, date: string, segment?: string, opts?: AxiosRequestConfig): Promise<AnalyticsSummary> {
     const { data } = await api.get<ApiResponse<AnalyticsSummary>>(
       `/analytics/${siteId}/summary`,
-      { params: buildQuery(period, date, segment) }
+      merge({ params: buildQuery(period, date, segment) }, opts)
     );
     return data.data;
   },
 
-  async getSeries(siteId: number, period: string, date: string, segment?: string): Promise<TimeSeriesPoint[]> {
+  async getSeries(siteId: number, period: string, date: string, segment?: string, opts?: AxiosRequestConfig): Promise<TimeSeriesPoint[]> {
     const { data } = await api.get<ApiResponse<TimeSeriesPoint[]>>(
       `/analytics/${siteId}/summary/series`,
-      { params: buildQuery(period, date, segment) }
+      merge({ params: buildQuery(period, date, segment) }, opts)
     );
     return data.data;
   },
 
-  async getPages(siteId: number, period: string, date: string, limit = 20): Promise<PageData[]> {
+  async getPages(siteId: number, period: string, date: string, limit = 20, opts?: AxiosRequestConfig): Promise<PageData[]> {
     const { data } = await api.get<ApiResponse<PageData[]>>(
       `/analytics/${siteId}/pages`,
-      { params: { ...buildQuery(period, date), limit: String(limit) } }
+      merge({ params: { ...buildQuery(period, date), limit: String(limit) } }, opts)
     );
     return data.data;
   },
 
-  async getReferrers(siteId: number, period: string, date: string): Promise<ReferrerData[]> {
+  async getReferrers(siteId: number, period: string, date: string, opts?: AxiosRequestConfig): Promise<ReferrerData[]> {
     const { data } = await api.get<ApiResponse<ReferrerData[]>>(
       `/analytics/${siteId}/referrers`,
-      { params: buildQuery(period, date) }
+      merge({ params: buildQuery(period, date) }, opts)
     );
     return data.data;
   },
 
-  async getCountries(siteId: number, period: string, date: string): Promise<CountryData[]> {
+  async getCountries(siteId: number, period: string, date: string, opts?: AxiosRequestConfig): Promise<CountryData[]> {
     const { data } = await api.get<ApiResponse<CountryData[]>>(
       `/analytics/${siteId}/countries`,
-      { params: buildQuery(period, date) }
+      merge({ params: buildQuery(period, date) }, opts)
     );
     return data.data;
   },
 
-  async getDevices(siteId: number, period: string, date: string): Promise<DeviceData[]> {
+  async getDevices(siteId: number, period: string, date: string, opts?: AxiosRequestConfig): Promise<DeviceData[]> {
     const { data } = await api.get<ApiResponse<DeviceData[]>>(
       `/analytics/${siteId}/devices`,
-      { params: buildQuery(period, date) }
+      merge({ params: buildQuery(period, date) }, opts)
     );
     return data.data;
   },
 
-  async getBrowsers(siteId: number, period: string, date: string): Promise<BrowserData[]> {
+  async getBrowsers(siteId: number, period: string, date: string, opts?: AxiosRequestConfig): Promise<BrowserData[]> {
     const { data } = await api.get<ApiResponse<BrowserData[]>>(
       `/analytics/${siteId}/browsers`,
-      { params: buildQuery(period, date) }
+      merge({ params: buildQuery(period, date) }, opts)
     );
     return data.data;
   },
 
-  async getLanguages(siteId: number, period: string, date: string): Promise<LanguageData[]> {
+  async getLanguages(siteId: number, period: string, date: string, opts?: AxiosRequestConfig): Promise<LanguageData[]> {
     const { data } = await api.get<ApiResponse<LanguageData[]>>(
       `/analytics/${siteId}/languages`,
-      { params: buildQuery(period, date) }
+      merge({ params: buildQuery(period, date) }, opts)
     );
     return data.data;
   },

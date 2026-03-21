@@ -29,21 +29,46 @@ function queryParams(req: { query: Record<string, unknown> }) {
   };
 }
 
+function flattenDateKeyed(data: MatomoCampaignRow[] | Record<string, MatomoCampaignRow[]>): MatomoCampaignRow[] {
+  if (Array.isArray(data)) return data;
+  if (data && typeof data === 'object') {
+    const merged: MatomoCampaignRow[] = [];
+    const seen = new Map<string, MatomoCampaignRow>();
+    for (const rows of Object.values(data)) {
+      if (!Array.isArray(rows)) continue;
+      for (const row of rows) {
+        const key = row.label ?? '';
+        const existing = seen.get(key);
+        if (existing) {
+          existing.nb_visits = (existing.nb_visits ?? 0) + (row.nb_visits ?? 0);
+          existing.nb_uniq_visitors = (existing.nb_uniq_visitors ?? 0) + (row.nb_uniq_visitors ?? 0);
+          existing.nb_actions = (existing.nb_actions ?? 0) + (row.nb_actions ?? 0);
+          existing.nb_conversions = (existing.nb_conversions ?? 0) + (row.nb_conversions ?? 0);
+          existing.revenue = (existing.revenue ?? 0) + (row.revenue ?? 0);
+        } else { seen.set(key, { ...row }); merged.push(seen.get(key)!); }
+      }
+    }
+    return merged;
+  }
+  return [];
+}
+
 function handleError(err: unknown, res: any, ctx: string) {
   if (err instanceof MatomoApiError) { res.status(err.statusCode).json({ error: err.message }); return; }
   console.error(`[Campaigns ${ctx} Error]`, err);
   res.status(500).json({ error: `Failed to fetch ${ctx}` });
 }
 
-campaignsRouter.get('/:siteId', cacheMiddleware(60), async (req, res) => {
+campaignsRouter.get('/:siteId', cacheMiddleware(15), async (req, res) => {
   try {
-    const data = await matomo.call<MatomoCampaignRow[]>(
+    const raw = await matomo.call<MatomoCampaignRow[] | Record<string, MatomoCampaignRow[]>>(
       'Referrers.getCampaigns',
       { idSite: param(req.params.siteId), ...queryParams(req), filter_limit: Number(req.query.limit) || 50, expanded: 1 },
       req.user!.matomoToken
     );
+    const data = flattenDateKeyed(raw);
     res.json({
-      data: (Array.isArray(data) ? data : []).map((r) => ({
+      data: data.map((r) => ({
         name: r.label ?? '',
         visits: r.nb_visits ?? 0,
         uniqueVisitors: r.nb_uniq_visitors ?? 0,
@@ -57,15 +82,16 @@ campaignsRouter.get('/:siteId', cacheMiddleware(60), async (req, res) => {
   } catch (err) { handleError(err, res, 'campaigns'); }
 });
 
-campaignsRouter.get('/:siteId/keywords', cacheMiddleware(60), async (req, res) => {
+campaignsRouter.get('/:siteId/keywords', cacheMiddleware(15), async (req, res) => {
   try {
-    const data = await matomo.call<MatomoCampaignRow[]>(
+    const raw = await matomo.call<MatomoCampaignRow[] | Record<string, MatomoCampaignRow[]>>(
       'Referrers.getKeywords',
       { idSite: param(req.params.siteId), ...queryParams(req), filter_limit: Number(req.query.limit) || 50 },
       req.user!.matomoToken
     );
+    const data = flattenDateKeyed(raw);
     res.json({
-      data: (Array.isArray(data) ? data : []).map((r) => ({
+      data: data.map((r) => ({
         keyword: r.label ?? '',
         visits: r.nb_visits ?? 0,
         actions: r.nb_actions ?? 0,

@@ -14,6 +14,8 @@ import { retentionRouter } from './routes/retention.routes.js';
 import { reportsRouter } from './routes/reports.routes.js';
 import { dimensionsRouter } from './routes/dimensions.routes.js';
 import { usersRouter } from './routes/users.routes.js';
+import { heatmapsRouter } from './routes/heatmaps.routes.js';
+import { funnelsRouter } from './routes/funnels.routes.js';
 
 const app = express();
 
@@ -37,6 +39,8 @@ app.use('/api/retention', retentionRouter);
 app.use('/api/reports', reportsRouter);
 app.use('/api/dimensions', dimensionsRouter);
 app.use('/api/users', usersRouter);
+app.use('/api/heatmaps', heatmapsRouter);
+app.use('/api/funnels', funnelsRouter);
 
 app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   console.error('[Matumi Server Error]', err.message);

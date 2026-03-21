@@ -24,20 +24,21 @@ export const useAnalyticsStore = defineStore('analytics', () => {
   const loading = ref(false);
   const error = ref<string | null>(null);
 
-  async function fetchAll(siteId: number, period: string, date: string) {
+  async function fetchAll(siteId: number, period: string, date: string, bustCache = false) {
     loading.value = true;
     error.value = null;
 
     try {
+      const opts = bustCache ? { headers: { 'Cache-Control': 'no-cache' } } : undefined;
       const results = await Promise.allSettled([
-        analyticsApi.getSummary(siteId, period, date),
-        analyticsApi.getSeries(siteId, period, period === 'day' ? 'last30' : `last12`),
-        analyticsApi.getPages(siteId, period, date),
-        analyticsApi.getReferrers(siteId, period, date),
-        analyticsApi.getCountries(siteId, period, date),
-        analyticsApi.getDevices(siteId, period, date),
-        analyticsApi.getBrowsers(siteId, period, date),
-        analyticsApi.getLanguages(siteId, period, date),
+        analyticsApi.getSummary(siteId, period, date, undefined, opts),
+        analyticsApi.getSeries(siteId, period, period === 'day' ? 'last30' : `last12`, undefined, opts),
+        analyticsApi.getPages(siteId, period, date, 20, opts),
+        analyticsApi.getReferrers(siteId, period, date, opts),
+        analyticsApi.getCountries(siteId, period, date, opts),
+        analyticsApi.getDevices(siteId, period, date, opts),
+        analyticsApi.getBrowsers(siteId, period, date, opts),
+        analyticsApi.getLanguages(siteId, period, date, opts),
       ]);
 
       if (results[0].status === 'fulfilled') summary.value = results[0].value;

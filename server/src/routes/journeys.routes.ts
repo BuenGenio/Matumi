@@ -78,7 +78,7 @@ function normalizeVisit(visit: MatomoVisitorDetail): JourneyVisit {
   };
 }
 
-journeysRouter.get('/:siteId/transitions', cacheMiddleware(60), async (req, res) => {
+journeysRouter.get('/:siteId/transitions', cacheMiddleware(15), async (req, res) => {
   try {
     const pageUrl = String(req.query.pageUrl || '').trim();
 
@@ -135,7 +135,7 @@ journeysRouter.get('/:siteId/transitions', cacheMiddleware(60), async (req, res)
   }
 });
 
-journeysRouter.get('/:siteId/transitions/by-title', cacheMiddleware(60), async (req, res) => {
+journeysRouter.get('/:siteId/transitions/by-title', cacheMiddleware(15), async (req, res) => {
   try {
     const pageTitle = String(req.query.pageTitle || '').trim();
 

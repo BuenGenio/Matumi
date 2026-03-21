@@ -37,7 +37,7 @@ function handleError(err: unknown, res: any, ctx: string) {
   res.status(500).json({ error: `Failed to ${ctx}` });
 }
 
-segmentsRouter.get('/', cacheMiddleware(120), async (req, res) => {
+segmentsRouter.get('/', cacheMiddleware(30), async (req, res) => {
   try {
     const idSite = req.query.idSite ? String(req.query.idSite) : undefined;
     const data = await matomo.call<MatomoSegment[]>(

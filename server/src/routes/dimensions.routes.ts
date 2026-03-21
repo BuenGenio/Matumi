@@ -54,7 +54,7 @@ function handleError(err: unknown, res: any, ctx: string) {
   res.status(500).json({ error: `Failed to ${ctx}` });
 }
 
-dimensionsRouter.get('/:siteId', cacheMiddleware(120), async (req, res) => {
+dimensionsRouter.get('/:siteId', cacheMiddleware(30), async (req, res) => {
   try {
     const data = await matomo.call<MatomoDimension[]>(
       'CustomDimensions.getConfiguredCustomDimensions',
@@ -65,7 +65,7 @@ dimensionsRouter.get('/:siteId', cacheMiddleware(120), async (req, res) => {
   } catch (err) { handleError(err, res, 'fetch dimensions'); }
 });
 
-dimensionsRouter.get('/:siteId/:dimId/report', cacheMiddleware(60), async (req, res) => {
+dimensionsRouter.get('/:siteId/:dimId/report', cacheMiddleware(15), async (req, res) => {
   try {
     const data = await matomo.call<MatomoDimensionRow[]>(
       'CustomDimensions.getCustomDimension',

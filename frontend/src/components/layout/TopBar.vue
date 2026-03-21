@@ -22,6 +22,17 @@
         @select="handleDateSelect"
       />
 
+      <button
+        @click="handleRefresh"
+        class="p-2 rounded-lg hover:bg-[var(--color-glass-hover)] transition-colors group"
+        :class="{ 'animate-spin': refreshing }"
+        title="Refresh data"
+      >
+        <svg class="w-4 h-4 text-text-muted group-hover:text-text-primary transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182M2.985 19.644l3.181-3.183" />
+        </svg>
+      </button>
+
       <ThemeSwitcher />
 
       <div class="flex items-center gap-2 pl-3 border-l border-[var(--color-border-subtle)]">
@@ -43,9 +54,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth.store';
+import { useAnalyticsStore } from '@/stores/analytics.store';
+import { useSitesStore } from '@/stores/sites.store';
 import SiteSelector from '@/components/shared/SiteSelector.vue';
 import DateRangePicker from '@/components/shared/DateRangePicker.vue';
 import SegmentSelector from '@/components/shared/SegmentSelector.vue';
@@ -58,7 +71,10 @@ defineEmits<{
 
 const router = useRouter();
 const authStore = useAuthStore();
+const analyticsStore = useAnalyticsStore();
+const sitesStore = useSitesStore();
 const dateRange = useDateRange();
+const refreshing = ref(false);
 
 const userInitial = computed(() =>
   (authStore.user?.login?.[0] ?? 'U').toUpperCase()
@@ -69,7 +85,23 @@ function handleDateSelect(index: number) {
 }
 
 function handleSegmentChange(_segment: string | undefined) {
-  // Segment state is managed by SegmentSelector via localStorage
+}
+
+async function handleRefresh() {
+  if (refreshing.value) return;
+  refreshing.value = true;
+  try {
+    if (sitesStore.currentSiteId) {
+      await analyticsStore.fetchAll(
+        sitesStore.currentSiteId,
+        dateRange.period.value,
+        dateRange.date.value,
+        true
+      );
+    }
+  } finally {
+    setTimeout(() => { refreshing.value = false; }, 400);
+  }
 }
 
 async function handleLogout() {

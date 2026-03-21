@@ -39,7 +39,7 @@ function handleError(err: unknown, res: any, fallback: string) {
 
 /* ── List all sites ──────────────────────────────────── */
 
-sitesRouter.get('/', cacheMiddleware(120), async (req, res) => {
+sitesRouter.get('/', cacheMiddleware(30), async (req, res) => {
   try {
     const sites = await matomo.call<MatomoSite[]>(
       'SitesManager.getSitesWithAtLeastViewAccess',
@@ -82,7 +82,7 @@ sitesRouter.get('/currencies', cacheMiddleware(3600), async (req, res) => {
 
 /* ── Get one site ────────────────────────────────────── */
 
-sitesRouter.get('/:id', cacheMiddleware(120), async (req, res) => {
+sitesRouter.get('/:id', cacheMiddleware(30), async (req, res) => {
   try {
     const site = await matomo.call<MatomoSite>(
       'SitesManager.getSiteFromId',

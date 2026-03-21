@@ -48,7 +48,7 @@ function handleError(err: unknown, res: any, ctx: string) {
   res.status(500).json({ error: `Failed to fetch ${ctx}` });
 }
 
-eventsRouter.get('/:siteId/categories', cacheMiddleware(60), async (req, res) => {
+eventsRouter.get('/:siteId/categories', cacheMiddleware(15), async (req, res) => {
   try {
     const data = await matomo.call<MatomoEventRow[]>(
       'Events.getCategory',
@@ -59,7 +59,7 @@ eventsRouter.get('/:siteId/categories', cacheMiddleware(60), async (req, res) =>
   } catch (err) { handleError(err, res, 'event categories'); }
 });
 
-eventsRouter.get('/:siteId/actions', cacheMiddleware(60), async (req, res) => {
+eventsRouter.get('/:siteId/actions', cacheMiddleware(15), async (req, res) => {
   try {
     const data = await matomo.call<MatomoEventRow[]>(
       'Events.getAction',
@@ -70,7 +70,7 @@ eventsRouter.get('/:siteId/actions', cacheMiddleware(60), async (req, res) => {
   } catch (err) { handleError(err, res, 'event actions'); }
 });
 
-eventsRouter.get('/:siteId/names', cacheMiddleware(60), async (req, res) => {
+eventsRouter.get('/:siteId/names', cacheMiddleware(15), async (req, res) => {
   try {
     const data = await matomo.call<MatomoEventRow[]>(
       'Events.getName',

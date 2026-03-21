@@ -7,6 +7,7 @@ export interface ManagedUser {
   role: string;
   registered: string;
   uses2fa: boolean;
+  lastSeen: string | null;
 }
 
 export interface AvailableRole {
@@ -39,9 +40,15 @@ export const usersApi = {
     return data.data;
   },
   async setAccess(login: string, access: string, idSites: number[]): Promise<void> {
-    await api.put(`/users/${login}/access`, { access, idSites });
+    await api.put(`/users/${encodeURIComponent(login)}/access`, { access, idSites });
+  },
+  async setSuperUser(login: string, hasSuperUserAccess: boolean): Promise<void> {
+    await api.put(`/users/${encodeURIComponent(login)}/superuser`, { hasSuperUserAccess });
+  },
+  async updateUser(login: string, updates: { email?: string; password?: string }): Promise<void> {
+    await api.put(`/users/${encodeURIComponent(login)}`, updates);
   },
   async remove(login: string): Promise<void> {
-    await api.delete(`/users/${login}`);
+    await api.delete(`/users/${encodeURIComponent(login)}`);
   },
 };

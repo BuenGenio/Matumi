@@ -36,13 +36,73 @@ function queryParams(req: { query: Record<string, unknown> }) {
   };
 }
 
-analyticsRouter.get('/:siteId/summary', cacheMiddleware(300), async (req, res) => {
+function flattenDateKeyed<T>(data: T[] | Record<string, T[]>): T[] {
+  if (Array.isArray(data)) return data;
+  if (data && typeof data === 'object') {
+    const merged: T[] = [];
+    const seen = new Set<string>();
+    for (const rows of Object.values(data)) {
+      if (!Array.isArray(rows)) continue;
+      for (const row of rows) {
+        const key = (row as Record<string, unknown>)?.label as string ?? '';
+        if (!seen.has(key)) { seen.add(key); merged.push(row); }
+        else {
+          const existing = merged.find(
+            (m) => ((m as Record<string, unknown>)?.label as string) === key
+          );
+          if (existing) {
+            (existing as Record<string, unknown>).nb_visits =
+              ((existing as Record<string, unknown>).nb_visits as number ?? 0) +
+              ((row as Record<string, unknown>).nb_visits as number ?? 0);
+            (existing as Record<string, unknown>).nb_uniq_visitors =
+              ((existing as Record<string, unknown>).nb_uniq_visitors as number ?? 0) +
+              ((row as Record<string, unknown>).nb_uniq_visitors as number ?? 0);
+            (existing as Record<string, unknown>).nb_actions =
+              ((existing as Record<string, unknown>).nb_actions as number ?? 0) +
+              ((row as Record<string, unknown>).nb_actions as number ?? 0);
+          }
+        }
+      }
+    }
+    return merged;
+  }
+  return [];
+}
+
+analyticsRouter.get('/:siteId/summary', cacheMiddleware(15), async (req, res) => {
   try {
-    const data = await matomo.call<MatomoVisitsSummary>(
+    const raw = await matomo.call<MatomoVisitsSummary | Record<string, MatomoVisitsSummary | []>>(
       'VisitsSummary.get',
       { idSite: param(req.params.siteId), ...queryParams(req) },
       req.user!.matomoToken
     );
+
+    let data: MatomoVisitsSummary;
+    if (raw && typeof raw === 'object' && !('nb_visits' in raw)) {
+      const agg: MatomoVisitsSummary = {
+        nb_visits: 0, nb_uniq_visitors: 0, nb_actions: 0,
+        nb_visits_converted: 0, bounce_rate: '0%',
+        avg_time_on_site: 0, nb_actions_per_visit: 0,
+        bounce_count: 0, sum_visit_length: 0, max_actions: 0, nb_users: 0,
+      };
+      let totalBounce = 0;
+      let totalLength = 0;
+      for (const val of Object.values(raw)) {
+        if (Array.isArray(val) || !val) continue;
+        agg.nb_visits += val.nb_visits ?? 0;
+        agg.nb_uniq_visitors += val.nb_uniq_visitors ?? 0;
+        agg.nb_actions += val.nb_actions ?? 0;
+        agg.nb_visits_converted += val.nb_visits_converted ?? 0;
+        totalBounce += val.bounce_count ?? 0;
+        totalLength += val.sum_visit_length ?? 0;
+      }
+      agg.bounce_rate = agg.nb_visits > 0 ? `${Math.round((totalBounce / agg.nb_visits) * 100)}%` : '0%';
+      agg.avg_time_on_site = agg.nb_visits > 0 ? Math.round(totalLength / agg.nb_visits) : 0;
+      agg.nb_actions_per_visit = agg.nb_visits > 0 ? Math.round((agg.nb_actions / agg.nb_visits) * 100) / 100 : 0;
+      data = agg;
+    } else {
+      data = raw as MatomoVisitsSummary;
+    }
 
     const summary: AnalyticsSummary = {
       visitors: data.nb_visits ?? 0,
@@ -60,7 +120,7 @@ analyticsRouter.get('/:siteId/summary', cacheMiddleware(300), async (req, res) =
   }
 });
 
-analyticsRouter.get('/:siteId/summary/series', cacheMiddleware(300), async (req, res) => {
+analyticsRouter.get('/:siteId/summary/series', cacheMiddleware(15), async (req, res) => {
   try {
     const period = String(req.query.period || 'day');
     const date = String(req.query.date || 'last30');
@@ -92,9 +152,9 @@ analyticsRouter.get('/:siteId/summary/series', cacheMiddleware(300), async (req,
   }
 });
 
-analyticsRouter.get('/:siteId/pages', cacheMiddleware(60), async (req, res) => {
+analyticsRouter.get('/:siteId/pages', cacheMiddleware(15), async (req, res) => {
   try {
-    const data = await matomo.call<MatomoPageUrl[]>(
+    const raw = await matomo.call<MatomoPageUrl[] | Record<string, MatomoPageUrl[]>>(
       'Actions.getPageUrls',
       {
         idSite: param(req.params.siteId),
@@ -104,8 +164,9 @@ analyticsRouter.get('/:siteId/pages', cacheMiddleware(60), async (req, res) => {
       },
       req.user!.matomoToken
     );
+    const data = flattenDateKeyed(raw);
 
-    const pages: PageData[] = (Array.isArray(data) ? data : []).map((p) => ({
+    const pages: PageData[] = data.map((p) => ({
       path: p.label ?? '',
       title: p.label ?? '',
       visits: p.nb_visits ?? 0,
@@ -121,15 +182,16 @@ analyticsRouter.get('/:siteId/pages', cacheMiddleware(60), async (req, res) => {
   }
 });
 
-analyticsRouter.get('/:siteId/referrers', cacheMiddleware(60), async (req, res) => {
+analyticsRouter.get('/:siteId/referrers', cacheMiddleware(15), async (req, res) => {
   try {
-    const data = await matomo.call<MatomoReferrerType[]>(
+    const raw = await matomo.call<MatomoReferrerType[] | Record<string, MatomoReferrerType[]>>(
       'Referrers.getReferrerType',
       { idSite: param(req.params.siteId), ...queryParams(req) },
       req.user!.matomoToken
     );
+    const data = flattenDateKeyed(raw);
 
-    const referrers: ReferrerData[] = (Array.isArray(data) ? data : []).map((r) => ({
+    const referrers: ReferrerData[] = data.map((r) => ({
       source: r.label ?? 'Unknown',
       visits: r.nb_visits ?? 0,
       actions: r.nb_actions ?? 0,
@@ -141,15 +203,16 @@ analyticsRouter.get('/:siteId/referrers', cacheMiddleware(60), async (req, res) 
   }
 });
 
-analyticsRouter.get('/:siteId/countries', cacheMiddleware(60), async (req, res) => {
+analyticsRouter.get('/:siteId/countries', cacheMiddleware(15), async (req, res) => {
   try {
-    const data = await matomo.call<MatomoCountry[]>(
+    const raw = await matomo.call<MatomoCountry[] | Record<string, MatomoCountry[]>>(
       'UserCountry.getCountry',
       { idSite: param(req.params.siteId), ...queryParams(req) },
       req.user!.matomoToken
     );
+    const data = flattenDateKeyed(raw);
 
-    const countries: CountryData[] = (Array.isArray(data) ? data : []).map((c) => ({
+    const countries: CountryData[] = data.map((c) => ({
       country: c.label ?? 'Unknown',
       code: c.code ?? '',
       visits: c.nb_visits ?? 0,
@@ -162,17 +225,18 @@ analyticsRouter.get('/:siteId/countries', cacheMiddleware(60), async (req, res) 
   }
 });
 
-analyticsRouter.get('/:siteId/devices', cacheMiddleware(60), async (req, res) => {
+analyticsRouter.get('/:siteId/devices', cacheMiddleware(15), async (req, res) => {
   try {
-    const data = await matomo.call<MatomoDevice[]>(
+    const raw = await matomo.call<MatomoDevice[] | Record<string, MatomoDevice[]>>(
       'DevicesDetection.getType',
       { idSite: param(req.params.siteId), ...queryParams(req) },
       req.user!.matomoToken
     );
+    const data = flattenDateKeyed(raw);
 
-    const totalVisits = (Array.isArray(data) ? data : []).reduce((sum, d) => sum + (d.nb_visits ?? 0), 0);
+    const totalVisits = data.reduce((sum, d) => sum + (d.nb_visits ?? 0), 0);
 
-    const devices: DeviceData[] = (Array.isArray(data) ? data : []).map((d) => ({
+    const devices: DeviceData[] = data.map((d) => ({
       type: d.label ?? 'Unknown',
       visits: d.nb_visits ?? 0,
       percentage: totalVisits > 0 ? Math.round(((d.nb_visits ?? 0) / totalVisits) * 100) : 0,
@@ -184,15 +248,16 @@ analyticsRouter.get('/:siteId/devices', cacheMiddleware(60), async (req, res) =>
   }
 });
 
-analyticsRouter.get('/:siteId/browsers', cacheMiddleware(60), async (req, res) => {
+analyticsRouter.get('/:siteId/browsers', cacheMiddleware(15), async (req, res) => {
   try {
-    const data = await matomo.call<MatomoBrowser[]>(
+    const raw = await matomo.call<MatomoBrowser[] | Record<string, MatomoBrowser[]>>(
       'DevicesDetection.getBrowsers',
       { idSite: param(req.params.siteId), ...queryParams(req), filter_limit: 10 },
       req.user!.matomoToken
     );
+    const data = flattenDateKeyed(raw);
 
-    const browsers: BrowserData[] = (Array.isArray(data) ? data : []).map((b) => ({
+    const browsers: BrowserData[] = data.map((b) => ({
       name: b.label ?? 'Unknown',
       visits: b.nb_visits ?? 0,
     }));
@@ -203,15 +268,16 @@ analyticsRouter.get('/:siteId/browsers', cacheMiddleware(60), async (req, res) =
   }
 });
 
-analyticsRouter.get('/:siteId/languages', cacheMiddleware(60), async (req, res) => {
+analyticsRouter.get('/:siteId/languages', cacheMiddleware(15), async (req, res) => {
   try {
-    const data = await matomo.call<MatomoLanguage[]>(
+    const raw = await matomo.call<MatomoLanguage[] | Record<string, MatomoLanguage[]>>(
       'UserLanguage.getLanguage',
       { idSite: param(req.params.siteId), ...queryParams(req), filter_limit: 10 },
       req.user!.matomoToken
     );
+    const data = flattenDateKeyed(raw);
 
-    const languages: LanguageData[] = (Array.isArray(data) ? data : []).map((l) => ({
+    const languages: LanguageData[] = data.map((l) => ({
       language: l.label ?? 'Unknown',
       visits: l.nb_visits ?? 0,
     }));

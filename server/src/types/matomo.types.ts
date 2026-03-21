@@ -15,7 +15,8 @@ export interface MatomoSite {
 }
 
 export interface MatomoVisitsSummary {
-  nb_uniq_visitors?: number;
+  nb_uniq_visitors: number;
+  nb_users: number;
   nb_visits: number;
   nb_actions: number;
   nb_visits_converted: number;

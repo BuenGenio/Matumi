@@ -76,6 +76,16 @@ const router = createRouter({
           component: () => import('@/components/pages/ReportsPage.vue'),
         },
         {
+          path: 'heatmaps',
+          name: 'heatmaps',
+          component: () => import('@/components/pages/HeatmapsPage.vue'),
+        },
+        {
+          path: 'funnels',
+          name: 'funnels',
+          component: () => import('@/components/pages/FunnelsPage.vue'),
+        },
+        {
           path: 'dimensions',
           name: 'dimensions',
           component: () => import('@/components/pages/DimensionsPage.vue'),

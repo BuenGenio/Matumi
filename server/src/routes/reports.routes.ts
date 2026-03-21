@@ -6,6 +6,10 @@ import { matomo, MatomoApiError } from '../services/matomo.service.js';
 export const reportsRouter = Router();
 reportsRouter.use(authMiddleware);
 
+function param(v: string | string[] | undefined): string {
+  return Array.isArray(v) ? v[0] : v ?? '';
+}
+
 interface MatomoReport {
   idreport: string;
   idsite: string;
@@ -48,11 +52,11 @@ function handleError(err: unknown, res: any, ctx: string) {
   res.status(500).json({ error: `Failed to ${ctx}` });
 }
 
-reportsRouter.get('/:siteId', cacheMiddleware(120), async (req, res) => {
+reportsRouter.get('/:siteId', cacheMiddleware(30), async (req, res) => {
   try {
     const data = await matomo.call<MatomoReport[]>(
       'ScheduledReports.getReports',
-      { idSite: req.params.siteId },
+      { idSite: param(req.params.siteId) },
       req.user!.matomoToken
     );
     res.json({ data: (Array.isArray(data) ? data : []).map(mapReport) });
@@ -64,7 +68,7 @@ reportsRouter.post('/:siteId', async (req, res) => {
     const { description, period, hour, reportType, reportFormat, reports, parameters, recipients } = req.body;
     if (!period || !reports?.length) { res.status(400).json({ error: 'period and reports required' }); return; }
     const params: Record<string, string | number> = {
-      idSite: req.params.siteId,
+      idSite: param(req.params.siteId),
       description: description ?? '',
       period,
       hour: String(hour ?? 0),
@@ -83,8 +87,8 @@ reportsRouter.put('/:siteId/:reportId', async (req, res) => {
   try {
     const { description, period, hour, reportType, reportFormat, reports, parameters, recipients } = req.body;
     const params: Record<string, string | number> = {
-      idSite: req.params.siteId,
-      idReport: req.params.reportId,
+      idSite: param(req.params.siteId),
+      idReport: param(req.params.reportId),
     };
     if (description !== undefined) params.description = description;
     if (period !== undefined) params.period = period;
@@ -98,13 +102,13 @@ reportsRouter.put('/:siteId/:reportId', async (req, res) => {
       params.parameters = JSON.stringify(p);
     }
     await matomo.call<{ result: string }>('ScheduledReports.updateReport', params, req.user!.matomoToken);
-    res.json({ data: { id: parseInt(req.params.reportId, 10) } });
+    res.json({ data: { id: parseInt(param(req.params.reportId), 10) } });
   } catch (err) { handleError(err, res, 'update report'); }
 });
 
 reportsRouter.delete('/:siteId/:reportId', async (req, res) => {
   try {
-    await matomo.call<{ result: string }>('ScheduledReports.deleteReport', { idReport: req.params.reportId }, req.user!.matomoToken);
+    await matomo.call<{ result: string }>('ScheduledReports.deleteReport', { idReport: param(req.params.reportId) }, req.user!.matomoToken);
     res.json({ data: { deleted: true } });
   } catch (err) { handleError(err, res, 'delete report'); }
 });
@@ -113,7 +117,7 @@ reportsRouter.post('/:siteId/:reportId/send', async (req, res) => {
   try {
     await matomo.call<{ result: string }>(
       'ScheduledReports.sendReport',
-      { idReport: req.params.reportId, period: req.body.period || 'week', date: req.body.date || 'today' },
+      { idReport: param(req.params.reportId), period: req.body.period || 'week', date: req.body.date || 'today' },
       req.user!.matomoToken
     );
     res.json({ data: { sent: true } });

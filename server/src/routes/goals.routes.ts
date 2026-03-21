@@ -66,19 +66,20 @@ function handleError(err: unknown, res: any, ctx: string) {
   res.status(500).json({ error: `Failed to fetch ${ctx}` });
 }
 
-goalsRouter.get('/:siteId', cacheMiddleware(120), async (req, res) => {
+goalsRouter.get('/:siteId', cacheMiddleware(30), async (req, res) => {
   try {
     const data = await matomo.call<MatomoGoal[]>(
       'Goals.getGoals',
       { idSite: param(req.params.siteId) },
       req.user!.matomoToken
     );
-    const goals = (Array.isArray(data) ? data : Object.values(data)).filter((g) => g.deleted !== '1');
+    const arr: MatomoGoal[] = Array.isArray(data) ? data : Object.values(data as Record<string, MatomoGoal>);
+    const goals = arr.filter((g) => g.deleted !== '1');
     res.json({ data: goals.map(mapGoal) });
   } catch (err) { handleError(err, res, 'goals list'); }
 });
 
-goalsRouter.get('/:siteId/metrics', cacheMiddleware(60), async (req, res) => {
+goalsRouter.get('/:siteId/metrics', cacheMiddleware(15), async (req, res) => {
   try {
     const idGoal = req.query.idGoal ? String(req.query.idGoal) : undefined;
     const data = await matomo.call<MatomoGoalMetrics>(
@@ -113,8 +114,9 @@ goalsRouter.post('/:siteId', async (req, res) => {
     if (description) params.description = description;
 
     const idGoal = await matomo.call<number>('Goals.addGoal', params, req.user!.matomoToken);
-    const goals = await matomo.call<MatomoGoal[]>('Goals.getGoals', { idSite: param(req.params.siteId) }, req.user!.matomoToken);
-    const created = (Array.isArray(goals) ? goals : Object.values(goals)).find((g) => String(g.idgoal) === String(idGoal));
+    const goalsRaw = await matomo.call<MatomoGoal[] | Record<string, MatomoGoal>>('Goals.getGoals', { idSite: param(req.params.siteId) }, req.user!.matomoToken);
+    const goalsArr: MatomoGoal[] = Array.isArray(goalsRaw) ? goalsRaw : Object.values(goalsRaw);
+    const created = goalsArr.find((g) => String(g.idgoal) === String(idGoal));
     res.status(201).json({ data: created ? mapGoal(created) : { id: idGoal } });
   } catch (err) { handleError(err, res, 'create goal'); }
 });
@@ -135,8 +137,9 @@ goalsRouter.put('/:siteId/:goalId', async (req, res) => {
     if (description !== undefined) params.description = description;
 
     await matomo.call<{ result: string }>('Goals.updateGoal', params, req.user!.matomoToken);
-    const goals = await matomo.call<MatomoGoal[]>('Goals.getGoals', { idSite: param(req.params.siteId) }, req.user!.matomoToken);
-    const updated = (Array.isArray(goals) ? goals : Object.values(goals)).find((g) => String(g.idgoal) === param(req.params.goalId));
+    const goalsRaw = await matomo.call<MatomoGoal[] | Record<string, MatomoGoal>>('Goals.getGoals', { idSite: param(req.params.siteId) }, req.user!.matomoToken);
+    const goalsArr: MatomoGoal[] = Array.isArray(goalsRaw) ? goalsRaw : Object.values(goalsRaw);
+    const updated = goalsArr.find((g) => String(g.idgoal) === param(req.params.goalId));
     res.json({ data: updated ? mapGoal(updated) : { id: param(req.params.goalId) } });
   } catch (err) { handleError(err, res, 'update goal'); }
 });
