@@ -48,7 +48,7 @@ import { useDateRange } from '@/composables/useDateRange';
 
 const sitesStore = useSitesStore();
 const analyticsStore = useAnalyticsStore();
-const { period, date } = useDateRange();
+const { period, date, seriesPeriod, seriesDate } = useDateRange();
 
 const browserColumns = [
   { key: 'name', label: 'Browser' },
@@ -66,7 +66,10 @@ function loadData() {
     return;
   }
 
-  analyticsStore.fetchAll(sitesStore.currentSiteId, period.value, date.value);
+  analyticsStore.fetchAll(sitesStore.currentSiteId, period.value, date.value, false, {
+    period: seriesPeriod.value,
+    date: seriesDate.value,
+  });
 }
 
 onMounted(loadData);

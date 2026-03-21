@@ -24,15 +24,26 @@ export const useAnalyticsStore = defineStore('analytics', () => {
   const loading = ref(false);
   const error = ref<string | null>(null);
 
-  async function fetchAll(siteId: number, period: string, date: string, bustCache = false) {
+  async function fetchAll(
+    siteId: number,
+    period: string,
+    date: string,
+    bustCache = false,
+    seriesQuery?: { period: string; date: string }
+  ) {
     loading.value = true;
     error.value = null;
+
+    const seriesPeriod = seriesQuery?.period
+      ?? (period === 'range' ? 'day' : period);
+    const seriesDate = seriesQuery?.date
+      ?? (period === 'range' ? date : period === 'day' ? 'last30' : 'last12');
 
     try {
       const opts = bustCache ? { headers: { 'Cache-Control': 'no-cache' } } : undefined;
       const results = await Promise.allSettled([
         analyticsApi.getSummary(siteId, period, date, undefined, opts),
-        analyticsApi.getSeries(siteId, period, period === 'day' ? 'last30' : `last12`, undefined, opts),
+        analyticsApi.getSeries(siteId, seriesPeriod, seriesDate, undefined, opts),
         analyticsApi.getPages(siteId, period, date, 20, opts),
         analyticsApi.getReferrers(siteId, period, date, opts),
         analyticsApi.getCountries(siteId, period, date, opts),

@@ -19,7 +19,11 @@
         :presets="dateRange.presets"
         :selected-index="dateRange.selectedIndex.value"
         :label="dateRange.label.value"
+        :is-custom="dateRange.isCustom.value"
+        :custom-from="dateRange.customFrom.value"
+        :custom-to="dateRange.customTo.value"
         @select="handleDateSelect"
+        @custom-range="handleCustomRange"
       />
 
       <button
@@ -84,6 +88,10 @@ function handleDateSelect(index: number) {
   dateRange.select(index);
 }
 
+function handleCustomRange(r: { from: string; to: string }) {
+  dateRange.applyCustomRange(r.from, r.to);
+}
+
 function handleSegmentChange(_segment: string | undefined) {
 }
 
@@ -96,7 +104,8 @@ async function handleRefresh() {
         sitesStore.currentSiteId,
         dateRange.period.value,
         dateRange.date.value,
-        true
+        true,
+        { period: dateRange.seriesPeriod.value, date: dateRange.seriesDate.value }
       );
     }
   } finally {

@@ -100,12 +100,15 @@ import RealtimeCounter from './RealtimeCounter.vue';
 const analyticsStore = useAnalyticsStore();
 const sitesStore = useSitesStore();
 const liveStore = useLiveStore();
-const { period, date } = useDateRange();
+const { period, date, seriesPeriod, seriesDate } = useDateRange();
 
 function loadData() {
   const siteId = sitesStore.currentSiteId;
   if (!siteId) return;
-  analyticsStore.fetchAll(siteId, period.value, date.value);
+  analyticsStore.fetchAll(siteId, period.value, date.value, false, {
+    period: seriesPeriod.value,
+    date: seriesDate.value,
+  });
   liveStore.startPolling(siteId);
 }
 
