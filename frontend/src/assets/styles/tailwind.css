@@ -125,68 +125,57 @@
     0 12px 32px rgba(37, 99, 235, 0.12);
 }
 
-/* Route transitions: fade + frosted glass (idle = subtle; active = stronger) */
+/*
+ * Route transitions — GPU-friendly: do NOT animate backdrop-filter, shadows, or borders
+ * (those repaint every frame and tank FPS). Static frosted panel + opacity + translate3d only.
+ */
 .page-transition-shell {
   min-height: min(70vh, calc(100vh - 7rem));
   border-radius: 1.25rem;
   background-color: var(--color-page-transition-idle);
-  backdrop-filter: blur(12px) saturate(1.15);
-  -webkit-backdrop-filter: blur(12px) saturate(1.15);
+  /* Single fixed blur — never transition this */
+  backdrop-filter: blur(8px) saturate(1.1);
+  -webkit-backdrop-filter: blur(8px) saturate(1.1);
   border: 1px solid var(--color-page-transition-border);
   box-shadow: 0 2px 16px var(--color-page-transition-shadow);
-  will-change: opacity, transform, backdrop-filter;
+  transform: translateZ(0);
+  isolation: isolate;
 }
 
 .page-frost-enter-active,
 .page-frost-leave-active {
   transition:
-    opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 0.42s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.42s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.42s cubic-bezier(0.22, 1, 0.36, 1),
-    backdrop-filter 0.42s cubic-bezier(0.22, 1, 0.36, 1),
-    -webkit-backdrop-filter 0.42s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.page-frost-enter-active.page-transition-shell,
-.page-frost-leave-active.page-transition-shell {
-  background-color: var(--color-page-transition-glass);
-  backdrop-filter: blur(18px) saturate(1.35);
-  -webkit-backdrop-filter: blur(18px) saturate(1.35);
-  border: 1px solid var(--color-page-transition-border);
-  box-shadow:
-    0 4px 24px var(--color-page-transition-shadow),
-    inset 0 1px 0 rgba(255, 255, 255, 0.35);
-}
-
-.theme-dark .page-frost-enter-active.page-transition-shell,
-.theme-dark .page-frost-leave-active.page-transition-shell {
-  box-shadow:
-    0 4px 28px var(--color-page-transition-shadow),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+    transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: opacity, transform;
 }
 
 .page-frost-enter-from,
 .page-frost-leave-to {
   opacity: 0;
-  transform: translateY(8px) scale(0.988);
+  transform: translate3d(0, 4px, 0);
 }
 
 .page-frost-enter-to,
 .page-frost-leave-from {
   opacity: 1;
-  transform: translateY(0) scale(1);
+  transform: translate3d(0, 0, 0);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .page-frost-enter-active,
   .page-frost-leave-active {
     transition-duration: 0.01ms !important;
+    will-change: auto;
   }
 
   .page-frost-enter-from,
   .page-frost-leave-to {
-    transform: none;
+    transform: translateZ(0);
+  }
+
+  .page-transition-shell {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 }
